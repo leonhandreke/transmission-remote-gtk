@@ -1,138 +1,73 @@
-# ABOUT
+# transmission-remote-gtk
 
-transmission-remote-gtk is a GTK client for remote management of
-the Transmission BitTorrent client, using its HTTP RPC protocol.
-It requires Transmission 4.1 or later, which speaks JSON-RPC 2.0.
+A GTK 4 client for controlling a [Transmission](https://transmissionbt.com) daemon
+remotely over its RPC protocol, for Linux and macOS. It needs Transmission 4.1 or later
+(JSON-RPC 2.0) and is written in Rust with [gtk4-rs](https://gtk-rs.org) and libsoup.
 
-It is written in Rust, with [gtk4-rs](https://gtk-rs.org) and libsoup.
+![Main window with torrents, filters and details](docs/screenshots/main.png)
 
+## Install on macOS with Homebrew
 
-# DEPENDENCIES
+This repository is a Homebrew tap. Its formula
+([`Formula/transmission-remote-gtk.rb`](Formula/transmission-remote-gtk.rb)) builds the
+latest release on your Mac. The build is ad-hoc signed and never quarantined, so it
+opens without a Developer ID.
 
-### Runtime/Build Required Dependencies
-The following packages are required dependencies for building and running
-transmission-remote-gtk:
-
- - gtk >= 4.12
- - glib >= 2.70 (including gio)
- - libsoup >= 3.0
- - GNU gettext
-
-An example command for getting the packages required for an Ubuntu/Debian
-system:
-
-```
-# apt install libgtk-4-dev gettext libsoup-3.0-dev
+```sh
+brew tap leonhandreke/transmission-remote-gtk https://github.com/leonhandreke/transmission-remote-gtk
+brew trust leonhandreke/transmission-remote-gtk   # Homebrew loads formulae only from trusted taps
+brew install leonhandreke/transmission-remote-gtk/transmission-remote-gtk
+ln -sf "$(brew --prefix)/opt/transmission-remote-gtk/Transmission Remote.app" /Applications/   # optional
 ```
 
-### Optional Dependencies
-There are currently no optional dependencies. System tray support used
-libappindicator or libayatana-appindicator3, which are only available for
-GTK 3, so it is not available in the GTK 4 version.
+The link lets you start it from the Finder and open `.torrent` files with it. Update with
+`brew upgrade leonhandreke/transmission-remote-gtk/transmission-remote-gtk`, or install
+`main` with `--HEAD`.
 
-### Build Only Dependencies
-transmission-remote-gtk uses meson for its build system, which builds the
-executable with cargo. A relatively new version of meson is required.
+## Build on Linux
 
- - Rust >= 1.92 and cargo (from your distribution if it's new enough, otherwise
-   from [rustup](https://rustup.rs)); the Rust libraries are downloaded by cargo
- - meson >= 0.60.0
- - blueprint-compiler >= 0.16 (the user interface is written in
-   [Blueprint](https://gnome.pages.gitlab.gnome.org/blueprint-compiler/); if
-   it's missing or too old, meson fetches it with git)
- - appstream (optional, appdata validation using `appstreamcli validate`)
- - desktop-file-utils (optional, desktop file validation)
- - rst2man (optional, manpage generation)
+Needs GTK 4.12 or later, libsoup 3, gettext, Rust 1.92 or later, meson 0.60 or later and
+blueprint-compiler 0.16 or later (meson fetches it if it's missing). On Debian or Ubuntu:
 
-An example of getting the build dependencies for an Ubuntu/Debian system:
-
-```
-# apt install gcc cargo meson blueprint-compiler appstream python-docutils
+```sh
+sudo apt install libgtk-4-dev libsoup-3.0-dev gettext cargo meson blueprint-compiler
+meson setup build
+meson compile -C build
+sudo meson install -C build
 ```
 
-**NOTE:** Ubuntu and other stable or LTS distros may have outdated versions of
-meson that will not work for compiling transmission-remote-gtk. Meson can also
-be installed via pip:
+If your distribution's meson or Rust is too old, use `pip install meson` and
+[rustup](https://rustup.rs). `appstreamcli`, `desktop-file-validate` and `rst2man` are
+used when present.
 
-```
-# apt install python3-pip
-$ pip install meson
-```
+## Build on macOS
 
-
-# BUILDING
-
-Building transmission-remote-gtk is simple. The following commands will clone
-the repository, build transmission-remote-gtk, and install it on your system:
-
-```
-$ git clone https://github.com/transmission-remote-gtk/transmission-remote-gtk.git
-$ cd transmission-remote-gtk
-$ meson setup --prefix="$prefix" "$builddir"
-$ meson compile -C "$builddir"
-# meson install -C "$builddir"
+```sh
+brew install meson rust blueprint-compiler gtk4 libsoup gettext librsvg adwaita-icon-theme glib-networking
+meson setup build
+meson compile -C build
 ```
 
-For development, cargo can also be used on its own (`cargo build`, `cargo run`,
-`cargo test`). Then the translations are compiled into cargo's build directory,
-and GTK's data is used from its prefix. `meson devenv -C "$builddir"` gives a
-shell with meson's configuration for cargo.
+This also makes `build/Transmission Remote.app`, which runs the build's executable with
+Homebrew's libraries (turn it off with `-Dmacos_bundle=disabled`). For a self-contained
+bundle and a disk image that don't need Homebrew:
 
-### macOS
-
-On macOS, install the dependencies with [Homebrew](https://brew.sh):
-
-```
-$ brew install meson rust blueprint-compiler gtk4 libsoup gettext librsvg adwaita-icon-theme glib-networking
+```sh
+meson compile -C build macos-bundle   # build/macos-dist/Transmission Remote.app
+meson compile -C build macos-dmg      # build/macos-dist/transmission-remote-gtk-<version>-macos-<arch>.dmg
 ```
 
-Building also creates an application bundle, `"$builddir/Transmission Remote.app"`,
-which can be started from the Finder and opens `.torrent` files. It runs the
-executable from the build directory and uses the libraries and data installed
-by Homebrew (disable it with `-Dmacos_bundle=disabled`). To make it the default
-application, link it into `/Applications`:
+It runs on the macOS version it was built on and newer. It's only ad-hoc signed, so after a
+download macOS blocks it the first time; allow it in System Settings, Privacy & Security.
 
-```
-$ ln -s "$PWD/$builddir/Transmission Remote.app" /Applications/
-```
+## Develop
 
-A self-contained bundle, which includes all libraries and data and doesn't need
-Homebrew, and a disk image containing it can be made with:
+`cargo build`, `cargo run` and `cargo test` work on their own: the translations go into
+cargo's build directory and GTK's data comes from its prefix. `meson devenv -C build`
+gives a shell with meson's configuration for cargo.
 
-```
-$ meson compile -C "$builddir" macos-bundle  # $builddir/macos-dist/Transmission Remote.app
-$ meson compile -C "$builddir" macos-dmg     # also $builddir/macos-dist/transmission-remote-gtk-<version>-macos-<arch>.dmg
-```
+## License
 
-It only runs on the macOS version it was built on and newer. It is only signed
-ad hoc, so when downloaded, macOS blocks it the first time it is opened; allow
-it in System Settings, Privacy & Security.
-
-[Tarball releases](https://github.com/transmission-remote-gtk/transmission-remote-gtk/releases)
-are also available to download.
-
-
-# INSTALLING
-
-Installing transmisison-remote-gtk can be done in a few ways besides building from source. There are many distributions that package transmission-remote-gtk for example. However, there is a cross-distribution Flatpak available that is always up to date.
-
-<a href='https://flathub.org/apps/details/io.github.TransmissionRemoteGtk'><img width='240' alt='Download on Flathub' src='https://flathub.org/assets/badges/flathub-badge-en.png'/></a>
-
-**NOTE**: Only the **latest release** is supported for issues; if your installed version is older you should try the Flatpak or report bugs to your distribution.
-
-## LICENSE
-
-transmission-remote-gtk is released under GNU GPLv2.
-See the [COPYING](./COPYING) file for details.
-
-## CONTRIBUTING
-
-This project is under active development, and help is always appreciated regardless of skill level. Current
-project goals and refactors are being tracked in [the Wiki](https://github.com/transmission-remote-gtk/transmission-remote-gtk/wiki/TODOs).
-Take a look if you're interested in helping. Other PRs are also welcome!
-
-## CONTACT INFO
-
-Development happens on github (this repository). Issues and pull requests should be submitted here. If
-you would like to discuss development or ask general questions about the project, you can try `#transmission-remote-gtk`
-on [irc.libera.chat](ircs://irc.libera.chat:6697).
+GPL-2.0-or-later, see [`COPYING`](COPYING). This is a fork of
+[transmission-remote-gtk/transmission-remote-gtk](https://github.com/transmission-remote-gtk/transmission-remote-gtk),
+ported to GTK 4 and Rust.
